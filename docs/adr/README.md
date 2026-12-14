@@ -36,3 +36,4 @@ Use [template.md](template.md) for new records. Number sequentially.
 | [0025](0025-extensible-code-types.md) | Extensible code types - shape-only grammar, fixed categories, a type registry | Accepted |
 | [0026](0026-instance-my-docs.md) | A reserved instance-owned `my-docs/` directory | Accepted |
 | [0027](0027-cloudflare-access-as-code.md) | Cloudflare Access configuration managed as code | Accepted |
+| [0028](0028-instance-owned-my-prefix.md) | Instance-owned paths are any top-level `my-*` path | Accepted |

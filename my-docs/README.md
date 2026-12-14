@@ -18,6 +18,10 @@ yours, not the template's.
 - Content under `my-docs/` is **exempt from the English-only rule**
   (ADR 0007, ADR 0026). Write in your own language. The verify guard
   skips this directory.
+- The same ownership and exemption apply to **any top-level path
+  whose name starts with `my-`** (ADR 0028), for example
+  `my-assets/` or `my-notes.md`. Create new `my-*` paths freely; the
+  template will never touch them either.
 - Nothing here is read by the application or the build. It is
   documentation for the instance owner only.
 
