@@ -1,0 +1,27 @@
+# Architecture Decision Records
+
+This project is ADR-driven. Every significant decision is recorded here
+before or alongside the implementation it governs. An accepted ADR is
+never edited; a changed decision is recorded as a new ADR that
+supersedes the old one.
+
+Use [template.md](template.md) for new records. Number sequentially.
+
+| ADR | Title | Status |
+| --- | --- | --- |
+| [0001](0001-static-nextjs-export.md) | Static Next.js export, no server | Accepted |
+| [0002](0002-build-time-spreadsheet-fetch.md) | Build-time spreadsheet fetch with sample-data fallback | Accepted |
+| [0003](0003-template-repo-private-instance.md) | Public template repository, private instance | Accepted |
+| [0004](0004-auth-at-the-edge.md) | Authentication at the edge with Cloudflare Access | Accepted |
+| [0005](0005-typed-exhaustive-i18n.md) | Typed, exhaustive i18n for UI labels only | Accepted |
+| [0006](0006-pnpm-takumi-supply-chain.md) | pnpm with Takumi Guard supply-chain pinning | Accepted |
+| [0007](0007-english-only-public-deliverables.md) | English-only public deliverables, locale-file exception | Accepted |
+| [0008](0008-management-code-identity.md) | Management code as item identity; outfits reference codes only | Accepted |
+| [0009](0009-strict-tdd-verify-gate.md) | Strict TDD and the pnpm verify merge gate | Accepted |
+| [0010](0010-pnpm-only-everywhere.md) | pnpm only, everywhere, no exceptions | Accepted |
+| [0011](0011-typescript-5-9-pin.md) | Pin TypeScript 5.9.x and Next.js 15.5.x | Accepted |
+| [0012](0012-hand-rolled-csv-parser.md) | Hand-rolled CSV parser in the pure core | Accepted |
+| [0013](0013-no-ui-or-i18n-libraries.md) | No UI framework, CSS, or i18n runtime libraries | Accepted |
+| [0014](0014-generated-json-data-loading.md) | Generated JSON file as the app-side data boundary | Accepted |
+| [0015](0015-github-actions-wrangler-deploy.md) | GitHub Actions verify gate and conditional Wrangler deploy | Accepted |
+| [0016](0016-github-apps-renovate-codecov-socket.md) | GitHub Apps - Renovate, Codecov, and Socket | Accepted |

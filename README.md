@@ -1,0 +1,96 @@
+# Wardrobe
+
+[![Verify](https://github.com/konsterna/wardrobe/actions/workflows/verify.yml/badge.svg)](https://github.com/konsterna/wardrobe/actions/workflows/verify.yml)
+[![codecov](https://codecov.io/gh/konsterna/wardrobe/graph/badge.svg)](https://codecov.io/gh/konsterna/wardrobe)
+
+A static wardrobe dashboard: weekday outfits, an individually tracked
+item register, and management-code search. Built with Next.js and
+exported as plain static files - no server, no database, no in-app
+authentication.
+
+## Architecture
+
+- **Static export only** - Next.js App Router with `output: 'export'`
+  ([ADR 0001](docs/adr/0001-static-nextjs-export.md)).
+- **Build-time data** - a script fetches spreadsheet CSV exports from
+  secret environment variables and falls back to committed sample data;
+  generated data is gitignored and never committed
+  ([ADR 0002](docs/adr/0002-build-time-spreadsheet-fetch.md),
+  [ADR 0014](docs/adr/0014-generated-json-data-loading.md)).
+  See [docs/data-format.md](docs/data-format.md) for the CSV format.
+- **Type-driven domain** - items are identified by an 8-character
+  management code (branded type); outfits reference codes only and are
+  resolved against the register at build time
+  ([ADR 0008](docs/adr/0008-management-code-identity.md)). Parsing is
+  Parse-Don't-Validate with `Result` types and exhaustive matching.
+- **Typed i18n** - UI labels (never data) are localizable into English,
+  Japanese, Simplified Chinese, and Korean. The English dictionary is
+  the source type; a missing key in any locale is a compile error
+  ([ADR 0005](docs/adr/0005-typed-exhaustive-i18n.md)). The active
+  locale is set in `src/config/site.ts`.
+- **Hosting** - Cloudflare Pages, with authentication at the edge via
+  Cloudflare Access on the private instance
+  ([ADR 0004](docs/adr/0004-auth-at-the-edge.md),
+  [ADR 0015](docs/adr/0015-github-actions-wrangler-deploy.md)).
+
+All significant decisions are recorded as
+[Architecture Decision Records](docs/adr/README.md) (ADR 0001-0016).
+
+## This repository is a template
+
+This public repository contains code, tests, docs, and fictional sample
+data only ([ADR 0003](docs/adr/0003-template-repo-private-instance.md)).
+To run your own instance:
+
+1. Click **Use this template** and create a **private** repository.
+2. In the private repository, add Actions secrets:
+   - `SPREADSHEET_CSV_URL` - CSV export URL of your items sheet.
+   - `SPREADSHEET_OUTFITS_CSV_URL` - CSV export URL of your outfits sheet.
+   - `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` - for deployment.
+3. Protect the deployed site with Cloudflare Access (Google sign-in,
+   allow-list). Cover the production domain, the `*.pages.dev` domain,
+   and preview deployments.
+4. Optionally set `siteConfig.locale` in `src/config/site.ts`.
+5. Keep the private instance in sync by adding this repository as an
+   `upstream` remote and pulling; keep the private code diff at zero.
+
+## Development
+
+Prerequisites: Node.js 22+ and pnpm (activated via Corepack, pinned by
+`packageManager` in `package.json`). pnpm is the only package manager
+used in this project ([ADR 0010](docs/adr/0010-pnpm-only-everywhere.md)).
+
+```bash
+corepack enable
+pnpm install --frozen-lockfile
+pnpm dev        # local development (sample data)
+pnpm verify     # the full gate: typecheck, lint, tests + coverage,
+                # English-only and lockfile guards, static build
+pnpm build      # static export into out/
+```
+
+Dependencies are fetched through the Takumi Guard registry with a
+7-day minimum release age and exact versions
+([ADR 0006](docs/adr/0006-pnpm-takumi-supply-chain.md)). Renovate keeps
+dependencies current under the same rules; Codecov publishes coverage;
+Socket for GitHub adds supply-chain signals on pull requests
+([ADR 0016](docs/adr/0016-github-apps-renovate-codecov-socket.md)).
+
+## Repository layout
+
+```text
+src/domain/    Pure domain types and rules (codes, validation, search)
+src/data/      CSV/JSON boundary parsers and sample data
+src/i18n/      Typed UI dictionaries: en (source), ja, zh, ko
+src/config/    Site configuration (active locale)
+src/lib/       Server-side data loading and display formatting
+src/components/ Server components plus client leaf components
+src/app/       App Router pages (outfits, items, search)
+scripts/       Build-time data generation and verify guards
+docs/adr/      Architecture Decision Records
+tests/         Vitest suites (strict TDD, ADR 0009)
+```
+
+## License
+
+MIT

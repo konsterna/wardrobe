@@ -1,0 +1,30 @@
+import type { Messages } from '../messages';
+
+export const ja: Messages = {
+  siteTitle: 'ワードローブ',
+  tagline: '曜日別のコーデと衣服の登録簿を、ひとつの静的サイトに。',
+  nav: { outfits: 'コーデ', items: '衣服一覧', search: 'コード検索' },
+  weekdays: {
+    monday: '月曜日', tuesday: '火曜日', wednesday: '水曜日', thursday: '木曜日',
+    friday: '金曜日', saturday: '土曜日', sunday: '日曜日',
+  },
+  outfits: {
+    title: '曜日別コーデ', subtitle: '曜日ごとに1つの組み合わせを、衣服の登録簿から解決して表示します。',
+    empty: 'この曜日のコーデは登録されていません。', noteLabel: 'メモ',
+  },
+  items: {
+    title: '衣服一覧', subtitle: 'すべての衣服は管理コードで個体ごとに管理されます。',
+    code: '管理コード', brand: 'ブランド', name: '商品名', category: '種別', color: '色',
+    size: 'サイズ', serial: '連番', status: 'ステータス', price: '価格',
+    spareButtons: 'スペアボタン', notes: '備考', product: '商品', image: '画像', none: '-',
+  },
+  statuses: { owned: '所持', ordered: '購入中', considering: '購入検討中', candidate: '購入候補' },
+  categories: {
+    outerwear: 'アウター', tops: 'トップス', bottoms: 'ボトムス', footwear: '靴', accessories: '小物',
+  },
+  spare: { included: 'あり', notIncluded: 'なし', unknown: '不明' },
+  search: {
+    title: '管理コード検索', subtitle: '物理ラベルが指す衣服を探します。',
+    placeholder: 'コード、ブランド、商品名を入力', noResults: '一致する衣服はありません。', resultCount: '件見つかりました',
+  },
+};
