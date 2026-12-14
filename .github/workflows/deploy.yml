@@ -6,9 +6,9 @@ on:
   workflow_dispatch:
 
 permissions:
-    contents: read
+  contents: read
 
-  jobs:
+jobs:
   deploy:
     runs-on: ubuntu-latest
     environment: production
