@@ -56,8 +56,9 @@ To run your own instance:
 
 ## Development
 
-Prerequisites: Node.js 22+ and pnpm (activated via Corepack, pinned by
-`packageManager` in `package.json`). pnpm is the only package manager
+Prerequisites: Node.js 24.24.0 (pinned in `.node-version`,
+[ADR 0019](docs/adr/0019-node-24-runtime-pin.md)) and pnpm (activated
+via Corepack, pinned by `packageManager` in `package.json`). pnpm is the only package manager
 used in this project ([ADR 0010](docs/adr/0010-pnpm-only-everywhere.md)).
 
 ```bash
