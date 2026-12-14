@@ -1,0 +1,16 @@
+# Actions lockfile (ADR 0017).
+# Every `uses:` in .github/workflows/ must be pinned to the full-length
+# commit SHA recorded here, with a trailing `# <version>` comment.
+# scripts/check-action-pins.mjs enforces this file in `pnpm verify`.
+# To update an action: change version + sha here and the pinned
+# reference in the workflow in the same commit.
+actions:
+  - action: actions/checkout
+    version: v7.0.1
+    sha: 3d3c42e5aac5ba805825da76410c181273ba90b1
+  - action: actions/setup-node
+    version: v7.2.0
+    sha: 8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+  - action: codecov/codecov-action
+    version: v7.1.1
+    sha: 303a32d7a59b442fa8d48b6a1cc6825c09c847a5

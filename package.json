@@ -20,7 +20,8 @@
     "test:coverage": "vitest run --coverage",
     "guard:english": "node scripts/check-english.mjs",
     "guard:lockfiles": "node scripts/check-lockfiles.mjs",
-    "verify": "pnpm typecheck && pnpm lint && pnpm test:coverage && pnpm guard:english && pnpm guard:lockfiles && pnpm build"
+    "guard:actions": "node scripts/check-action-pins.mjs",
+    "verify": "pnpm typecheck && pnpm lint && pnpm test:coverage && pnpm guard:english && pnpm guard:lockfiles && pnpm guard:actions && pnpm build"
   },
   "dependencies": {
     "next": "15.5.9",
