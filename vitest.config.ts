@@ -1,6 +1,10 @@
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
+  // Next.js requires "jsx": "preserve" in tsconfig, which would leave JSX
+  // untransformed under Vitest; force the automatic runtime here so tests
+  // can import .tsx components.
+  oxc: { jsx: { runtime: 'automatic' } },
   resolve: { alias: { '@': new URL('./src', import.meta.url).pathname } },
   test: {
     globals: false,

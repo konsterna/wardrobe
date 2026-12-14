@@ -37,8 +37,10 @@ describe('parse error branches', () => {
     expect(parseItemsCsv(`${header}\n"MSOT7301,rest\n`).ok).toBe(false);
   });
   it('rejects outfits with a bad code and a missing column', () => {
-    expect(parseOutfitsCsv('weekday,itemCodes,note\nmonday,XXXX,\n').ok).toBe(false);
-    expect(parseOutfitsCsv('weekday,itemCodes\nmonday,MSOT7301\n').ok).toBe(false);
+    expect(
+      parseOutfitsCsv('season,weekday,purpose,itemCodes,note\nwinter,monday,standard,XXXX,\n').ok,
+    ).toBe(false);
+    expect(parseOutfitsCsv('weekday,itemCodes,note\nmonday,MSOT7301,\n').ok).toBe(false);
   });
   it('rejects JSON with wrong shapes', () => {
     expect(parseWardrobeJson({ items: 'x', outfits: [] }).ok).toBe(false);
@@ -53,7 +55,9 @@ describe('parse error branches', () => {
         serial: '', status: 'owned', priceAmount: '', priceCurrency: '', spareButtons: 'unknown',
         spareButtonCount: '', notes: '', productUrl: '', imagePath: '',
       }],
-      outfits: [{ weekday: 'monday', itemCodes: 'ASTP1001', note: '' }],
+      outfits: [
+        { season: 'winter', weekday: 'monday', purpose: 'standard', itemCodes: 'ASTP1001', note: '' },
+      ],
     });
     expect(r.ok).toBe(false);
   });

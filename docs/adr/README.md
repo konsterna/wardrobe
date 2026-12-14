@@ -16,7 +16,7 @@ Use [template.md](template.md) for new records. Number sequentially.
 | [0005](0005-typed-exhaustive-i18n.md) | Typed, exhaustive i18n for UI labels only | Accepted |
 | [0006](0006-pnpm-takumi-supply-chain.md) | pnpm with Takumi Guard supply-chain pinning | Accepted |
 | [0007](0007-english-only-public-deliverables.md) | English-only public deliverables, locale-file exception | Accepted |
-| [0008](0008-management-code-identity.md) | Management code as item identity; outfits reference codes only | Accepted |
+| [0008](0008-management-code-identity.md) | Management code as item identity; outfits reference codes only | Superseded by 0025 |
 | [0009](0009-strict-tdd-verify-gate.md) | Strict TDD and the pnpm verify merge gate | Accepted |
 | [0010](0010-pnpm-only-everywhere.md) | pnpm only, everywhere, no exceptions | Accepted |
 | [0011](0011-typescript-5-9-pin.md) | Pin TypeScript 5.9.x and Next.js 15.5.x | Accepted |
@@ -31,3 +31,6 @@ Use [template.md](template.md) for new records. Number sequentially.
 | [0020](0020-dependabot-actions-and-security.md) | Dependabot for GitHub Actions and security updates; Renovate keeps npm | Accepted |
 | [0021](0021-security-update-wave-dec-2026.md) | December 2026 security update wave (Next patch line, Vitest 4, targeted overrides) | Accepted |
 | [0022](0022-workflow-token-permissions.md) | Explicit minimal GITHUB_TOKEN permissions in every workflow | Accepted |
+| [0023](0023-item-image-assets.md) | Item images as per-code files in the serving repository | Accepted |
+| [0024](0024-outfit-season-and-purpose.md) | Outfits gain season and purpose axes (format v2) | Accepted |
+| [0025](0025-extensible-code-types.md) | Extensible code types - shape-only grammar, fixed categories, a type registry | Accepted |

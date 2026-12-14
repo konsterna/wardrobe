@@ -4,7 +4,7 @@ import { en } from '@/i18n/locales/en';
 import { ja } from '@/i18n/locales/ja';
 import { zh } from '@/i18n/locales/zh';
 import { ko } from '@/i18n/locales/ko';
-import { WEEKDAYS } from '@/domain/types';
+import { SEASONS, WEEKDAYS } from '@/domain/types';
 
 const keyShape = (value: unknown): unknown => {
   if (typeof value === 'object' && value !== null) {
@@ -37,6 +37,15 @@ describe('i18n dictionaries', () => {
     locales.forEach((messages) => {
       WEEKDAYS.forEach((day) => {
         expect(messages.weekdays[day].length).toBeGreaterThan(0);
+      });
+    });
+  });
+
+  it('has a label for every season in every locale', () => {
+    const locales = [en, ja, zh, ko] as const;
+    locales.forEach((messages) => {
+      SEASONS.forEach((season) => {
+        expect(messages.seasons[season].length).toBeGreaterThan(0);
       });
     });
   });

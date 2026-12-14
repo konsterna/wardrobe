@@ -56,8 +56,23 @@ export const WEEKDAYS: readonly Weekday[] = [
   'sunday',
 ];
 
+export type Season = 'winter' | 'spring' | 'summer' | 'autumn';
+
+/** Calendar order used for grouping; only seasons present in the data are shown. */
+export const SEASONS: readonly Season[] = ['winter', 'spring', 'summer', 'autumn'];
+
+/**
+ * Free-form outfit purpose label defined by the register owner
+ * (for example `standard`, `live`, `hiking`). Deliberately not an
+ * enum: purposes are data, are settable on any weekday, and are
+ * never localized (ADR 0024).
+ */
+export type Purpose = Brand<string, 'Purpose'>;
+
 export type Outfit = {
+  readonly season: Season;
   readonly weekday: Weekday;
+  readonly purpose: Purpose;
   readonly itemCodes: readonly ManagementCode[];
   readonly note: Option<string>;
 };

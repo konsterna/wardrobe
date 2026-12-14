@@ -8,8 +8,9 @@ export const ja: Messages = {
     monday: '月曜日', tuesday: '火曜日', wednesday: '水曜日', thursday: '木曜日',
     friday: '金曜日', saturday: '土曜日', sunday: '日曜日',
   },
+  seasons: { winter: '冬', spring: '春', summer: '夏', autumn: '秋' },
   outfits: {
-    title: '曜日別コーデ', subtitle: '曜日ごとに1つの組み合わせを、衣服の登録簿から解決して表示します。',
+    title: '曜日別コーデ', subtitle: '季節と曜日ごとの組み合わせを、衣服の登録簿から解決して表示します。',
     empty: 'この曜日のコーデは登録されていません。', noteLabel: 'メモ',
   },
   items: {

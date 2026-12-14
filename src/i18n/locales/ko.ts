@@ -8,8 +8,9 @@ export const ko: Messages = {
     monday: '월요일', tuesday: '화요일', wednesday: '수요일', thursday: '목요일',
     friday: '금요일', saturday: '토요일', sunday: '일요일',
   },
+  seasons: { winter: '겨울', spring: '봄', summer: '여름', autumn: '가을' },
   outfits: {
-    title: '요일별 코디', subtitle: '요일마다 하나의 조합을 아이템 등록부에서 해석해 표시합니다.',
+    title: '요일별 코디', subtitle: '계절과 요일별 조합을 아이템 등록부에서 해석해 표시합니다.',
     empty: '이 요일에 등록된 코디가 없습니다.', noteLabel: '메모',
   },
   items: {

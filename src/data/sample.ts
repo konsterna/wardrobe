@@ -1,6 +1,7 @@
 import { none, some } from '../domain/result';
 import type { Item, Outfit } from '../domain/types';
 import { parseManagementCode } from '../domain/code';
+import { parsePurpose } from '../domain/purpose';
 
 const code = (raw: string): Item['code'] => {
   const parsed = parseManagementCode(raw);
@@ -16,7 +17,7 @@ export const sampleItems: readonly Item[] = [
     color: 'Charcoal', size: 'M', serial: some('1'), status: { kind: 'owned' },
     price: some({ amount: 320, currency: 'USD' }), spareButtons: { kind: 'included', count: 2 },
     notes: some('Long coat for cold days'), productUrl: some('https://example.com/items/msot7301'),
-    imagePath: none,
+    imagePath: some('/images/items/MSOT7301.jpg'),
   },
   {
     code: code('MSOT7302'), brand: 'Meridian Studio', name: 'Wool Overcoat', category: 'outerwear',
@@ -29,13 +30,14 @@ export const sampleItems: readonly Item[] = [
     code: code('RBTP2201'), brand: 'Riverbend', name: 'Oxford Shirt', category: 'tops',
     color: 'White', size: 'M', serial: none, status: { kind: 'owned' },
     price: some({ amount: 85, currency: 'USD' }), spareButtons: { kind: 'included', count: 1 },
-    notes: none, productUrl: some('https://example.com/items/rbtp2201'), imagePath: none,
+    notes: none, productUrl: some('https://example.com/items/rbtp2201'),
+    imagePath: some('/images/items/RBTP2201.jpg'),
   },
   {
-    code: code('NBTP3102'), brand: 'Northbound', name: 'Tapered Trousers', category: 'bottoms',
+    code: code('NBBT3102'), brand: 'Northbound', name: 'Tapered Trousers', category: 'bottoms',
     color: 'Black', size: '30', serial: none, status: { kind: 'owned' },
     price: some({ amount: 110, currency: 'USD' }), spareButtons: { kind: 'not-included' },
-    notes: none, productUrl: some('https://example.com/items/nbtp3102'), imagePath: none,
+    notes: none, productUrl: some('https://example.com/items/nbbt3102'), imagePath: none,
   },
   {
     code: code('HFFT4201'), brand: 'Harbor', name: 'Leather Loafers', category: 'footwear',
@@ -52,7 +54,7 @@ export const sampleItems: readonly Item[] = [
     imagePath: none,
   },
   {
-    code: code('ASTP1001'), brand: 'Atlas', name: 'Plain Tee', category: 'tops',
+    code: code('ASTS1001'), brand: 'Atlas', name: 'Plain Tee', category: 'tops',
     color: 'White', size: 'L', serial: none, status: { kind: 'candidate' },
     price: some({ amount: 25, currency: 'USD' }), spareButtons: { kind: 'not-included' },
     notes: none, productUrl: some('https://example.com/items/astp1001'), imagePath: none,
@@ -71,24 +73,39 @@ export const sampleItems: readonly Item[] = [
   },
 ];
 
-const outfit = (weekday: Outfit['weekday'], codes: readonly string[], note: string): Outfit => ({
-  weekday,
-  itemCodes: codes.map((raw) => {
-    const parsed = parseManagementCode(raw);
-    if (!parsed.ok) {
-      throw new Error(`Invalid sample outfit code: ${raw}`);
-    }
-    return parsed.value;
-  }),
-  note: note === '' ? none : some(note),
-});
+const outfit = (
+  season: Outfit['season'],
+  weekday: Outfit['weekday'],
+  purposeRaw: string,
+  codes: readonly string[],
+  note: string,
+): Outfit => {
+  const purpose = parsePurpose(purposeRaw);
+  if (!purpose.ok) {
+    throw new Error(`Invalid sample outfit purpose: ${purposeRaw}`);
+  }
+  return {
+    season,
+    weekday,
+    purpose: purpose.value,
+    itemCodes: codes.map((raw) => {
+      const parsed = parseManagementCode(raw);
+      if (!parsed.ok) {
+        throw new Error(`Invalid sample outfit code: ${raw}`);
+      }
+      return parsed.value;
+    }),
+    note: note === '' ? none : some(note),
+  };
+};
 
 export const sampleOutfits: readonly Outfit[] = [
-  outfit('monday', ['MSOT7301', 'RBTP2201', 'NBTP3102', 'HFFT4201'], 'Office day'),
-  outfit('tuesday', ['RBTP2201', 'NBTP3102', 'HFFT4201'], ''),
-  outfit('wednesday', ['MSOT7302', 'RBTP2201', 'NBTP3102', 'HFFT4201'], 'Second coat copy'),
-  outfit('thursday', ['RBTP2201', 'NBTP3102', 'STFT4301'], 'Rain expected'),
-  outfit('friday', ['ASTP1001', 'NBTP3102', 'HFFT4201'], 'Casual Friday'),
-  outfit('saturday', ['ASTP1001', 'NBTP3102', 'STFT4301', 'KCAC5101'], ''),
-  outfit('sunday', ['ASTP1001', 'KCAC5101'], 'Rest day'),
+  outfit('winter', 'monday', 'standard', ['MSOT7301', 'RBTP2201', 'NBBT3102', 'HFFT4201'], 'Office day'),
+  outfit('winter', 'tuesday', 'standard', ['RBTP2201', 'NBBT3102', 'HFFT4201'], ''),
+  outfit('winter', 'wednesday', 'standard', ['MSOT7302', 'RBTP2201', 'NBBT3102', 'HFFT4201'], 'Second coat copy'),
+  outfit('winter', 'thursday', 'standard', ['RBTP2201', 'NBBT3102', 'STFT4301'], 'Rain expected'),
+  outfit('winter', 'friday', 'standard', ['ASTS1001', 'NBBT3102', 'HFFT4201'], 'Casual Friday'),
+  outfit('winter', 'saturday', 'live', ['ASTS1001', 'NBBT3102', 'STFT4301', 'KCAC5101'], 'Live show'),
+  outfit('winter', 'sunday', 'standard', ['ASTS1001', 'KCAC5101'], 'Rest day'),
+  outfit('summer', 'sunday', 'hiking', ['ASTS1001', 'NBBT3102', 'STFT4301'], 'Hiking day'),
 ];

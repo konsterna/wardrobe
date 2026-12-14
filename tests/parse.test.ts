@@ -50,8 +50,10 @@ describe('parseItemsCsv', () => {
 });
 
 describe('parseOutfitsCsv', () => {
-  it('parses weekday rows with semicolon-separated codes', () => {
-    const csv = 'weekday,itemCodes,note\nmonday,MSOT7301;ASTP1001,Office day\n';
+  const outfitsHeader = 'season,weekday,purpose,itemCodes,note';
+
+  it('parses v2 rows with season, weekday, purpose, codes, and note', () => {
+    const csv = `${outfitsHeader}\nwinter,monday,standard,MSOT7301;ASTP1001,Office day\n`;
     const r = parseOutfitsCsv(csv);
     expect(r.ok).toBe(true);
     if (r.ok) {
@@ -59,14 +61,67 @@ describe('parseOutfitsCsv', () => {
       if (outfit === undefined) {
         throw new Error('expected one outfit');
       }
+      expect(outfit.season).toBe('winter');
       expect(outfit.weekday).toBe('monday');
+      expect(outfit.purpose).toBe('standard');
       expect(outfit.itemCodes).toHaveLength(2);
       expect(outfit.note).toEqual({ kind: 'some', value: 'Office day' });
     }
   });
 
+  it('trims the purpose label', () => {
+    const r = parseOutfitsCsv(`${outfitsHeader}\nsummer,sunday,  hiking  ,ASTP1001,\n`);
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(r.value[0]?.purpose).toBe('hiking');
+    }
+  });
+
   it('rejects an unknown weekday', () => {
-    expect(parseOutfitsCsv('weekday,itemCodes,note\nfunday,MSOT7301,\n').ok).toBe(false);
+    expect(
+      parseOutfitsCsv(`${outfitsHeader}\nwinter,funday,standard,MSOT7301,\n`).ok,
+    ).toBe(false);
+  });
+
+  it('rejects an unknown season', () => {
+    expect(
+      parseOutfitsCsv(`${outfitsHeader}\nrainy,monday,standard,MSOT7301,\n`),
+    ).toEqual({ ok: false, error: { kind: 'bad-value', field: 'season', raw: 'rainy' } });
+  });
+
+  it('rejects an empty or blank purpose', () => {
+    expect(parseOutfitsCsv(`${outfitsHeader}\nwinter,monday,,MSOT7301,\n`)).toEqual({
+      ok: false, error: { kind: 'bad-value', field: 'purpose', raw: '' },
+    });
+    expect(parseOutfitsCsv(`${outfitsHeader}\nwinter,monday,   ,MSOT7301,\n`).ok).toBe(false);
+  });
+
+  it('rejects duplicate (season, weekday, purpose) rows', () => {
+    const csv = `${outfitsHeader}\nwinter,monday,standard,MSOT7301,\nwinter,monday,standard,ASTP1001,\n`;
+    expect(parseOutfitsCsv(csv)).toEqual({
+      ok: false, error: { kind: 'bad-value', field: 'outfit', raw: 'duplicate-outfit' },
+    });
+  });
+
+  it('allows the same weekday with a different purpose or a different season', () => {
+    const csv = [
+      outfitsHeader,
+      'winter,saturday,standard,MSOT7301,',
+      'winter,saturday,live,ASTP1001,',
+      'summer,saturday,standard,ASTP1001,',
+      '',
+    ].join('\n');
+    const r = parseOutfitsCsv(csv);
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(r.value).toHaveLength(3);
+    }
+  });
+
+  it('rejects the v1 header', () => {
+    expect(parseOutfitsCsv('weekday,itemCodes,note\nmonday,MSOT7301,\n')).toEqual({
+      ok: false, error: { kind: 'missing-column', column: 'season' },
+    });
   });
 });
 
@@ -81,9 +136,15 @@ describe('parseWardrobeJson', () => {
           productUrl: '', imagePath: '',
         },
       ],
-      outfits: [{ weekday: 'monday', itemCodes: 'MSOT7301', note: '' }],
+      outfits: [
+        { season: 'winter', weekday: 'monday', purpose: 'standard', itemCodes: 'MSOT7301', note: '' },
+      ],
     });
     expect(good.ok).toBe(true);
+    if (good.ok) {
+      expect(good.value.outfits[0]?.season).toBe('winter');
+      expect(good.value.outfits[0]?.purpose).toBe('standard');
+    }
     expect(parseWardrobeJson('nope').ok).toBe(false);
     expect(parseWardrobeJson({ items: [] }).ok).toBe(false);
   });

@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import type { Item } from '../domain/types';
 import type { Messages } from '../i18n/messages';
 import { categoryLabel, formatPrice, optionOr, spareLabel, statusLabel } from '../lib/format';
@@ -10,6 +11,15 @@ export const ItemCard = ({ item, messages }: ItemCardProps) => (
       <span className="code">{item.code}</span>
       <span className="status">{statusLabel(item, messages)}</span>
     </header>
+    {item.imagePath.kind === 'some' ? (
+      <Image
+        className="item-image"
+        src={item.imagePath.value}
+        alt={item.name}
+        width={200}
+        height={150}
+      />
+    ) : null}
     <h3>{item.name}</h3>
     <p className="brand">{item.brand}</p>
     <dl>

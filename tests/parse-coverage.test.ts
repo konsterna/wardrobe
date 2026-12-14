@@ -25,8 +25,12 @@ const validJsonItem: Readonly<Record<string, string>> = {
 };
 
 describe('CSV enum values not exercised elsewhere', () => {
-  it.each(['bottoms', 'footwear', 'accessories'])('accepts the %s category', (category) => {
-    const r = parseItemsCsv(row({ category }));
+  it.each([
+    ['MSBT7301', 'bottoms'],
+    ['MSFT7301', 'footwear'],
+    ['MSAC7301', 'accessories'],
+  ])('accepts code %s with the %s category', (code, category) => {
+    const r = parseItemsCsv(row({ code, category }));
     expect(r.ok).toBe(true);
     if (r.ok) {
       expect(r.value[0]?.category).toBe(category);
@@ -74,13 +78,13 @@ describe('parseItemRecord with missing keys', () => {
   });
 
   it('rejects a record with no status', () => {
-    expect(parseItemRecord({ code: 'MSOT7301', category: 'tops' })).toEqual({
+    expect(parseItemRecord({ code: 'MSTP7301', category: 'tops' })).toEqual({
       ok: false, error: { kind: 'bad-value', field: 'status', raw: '' },
     });
   });
 
   it('rejects a record with no spare-buttons value (price keys also absent)', () => {
-    const r = parseItemRecord({ code: 'MSOT7301', category: 'tops', status: 'owned' });
+    const r = parseItemRecord({ code: 'MSTP7301', category: 'tops', status: 'owned' });
     expect(r).toEqual({
       ok: false, error: { kind: 'bad-value', field: 'spareButtons', raw: '' },
     });
@@ -88,7 +92,7 @@ describe('parseItemRecord with missing keys', () => {
 
   it('rejects included spare buttons when the count key is absent', () => {
     const r = parseItemRecord({
-      code: 'MSOT7301', category: 'tops', status: 'owned', spareButtons: 'included',
+      code: 'MSTP7301', category: 'tops', status: 'owned', spareButtons: 'included',
     });
     expect(r).toEqual({
       ok: false, error: { kind: 'bad-value', field: 'spareButtonCount', raw: '' },
@@ -97,7 +101,7 @@ describe('parseItemRecord with missing keys', () => {
 
   it('rejects a record whose name key is absent but brand is present', () => {
     const r = parseItemRecord({
-      code: 'MSOT7301', category: 'tops', status: 'owned', spareButtons: 'unknown',
+      code: 'MSTP7301', category: 'tops', status: 'owned', spareButtons: 'unknown',
       brand: 'Meridian Studio',
     });
     expect(r).toEqual({
@@ -107,7 +111,7 @@ describe('parseItemRecord with missing keys', () => {
 
   it('rejects a record whose brand key is absent but name is present', () => {
     const r = parseItemRecord({
-      code: 'MSOT7301', category: 'tops', status: 'owned', spareButtons: 'unknown',
+      code: 'MSTP7301', category: 'tops', status: 'owned', spareButtons: 'unknown',
       name: 'Coat',
     });
     expect(r).toEqual({
@@ -117,7 +121,7 @@ describe('parseItemRecord with missing keys', () => {
 
   it('defaults every absent optional key on a minimal valid record', () => {
     const r = parseItemRecord({
-      code: 'MSOT7301', category: 'tops', status: 'owned', spareButtons: 'unknown',
+      code: 'MSTP7301', category: 'tops', status: 'owned', spareButtons: 'unknown',
       brand: 'Meridian Studio', name: 'Coat',
     });
     expect(r.ok).toBe(true);
@@ -134,16 +138,36 @@ describe('parseItemRecord with missing keys', () => {
 });
 
 describe('parseOutfitRecord with missing keys', () => {
-  it('rejects a record with no weekday at all', () => {
+  it('rejects a record with no season at all', () => {
     expect(parseOutfitRecord({})).toEqual({
+      ok: false, error: { kind: 'bad-value', field: 'season', raw: '' },
+    });
+  });
+
+  it('rejects a record with a bad season', () => {
+    expect(parseOutfitRecord({ season: 'rainy' })).toEqual({
+      ok: false, error: { kind: 'bad-value', field: 'season', raw: 'rainy' },
+    });
+  });
+
+  it('rejects a record with no weekday', () => {
+    expect(parseOutfitRecord({ season: 'winter' })).toEqual({
       ok: false, error: { kind: 'bad-value', field: 'weekday', raw: '' },
     });
   });
 
+  it('rejects a record with no purpose', () => {
+    expect(parseOutfitRecord({ season: 'winter', weekday: 'monday' })).toEqual({
+      ok: false, error: { kind: 'bad-value', field: 'purpose', raw: '' },
+    });
+  });
+
   it('defaults absent item codes and note to empty', () => {
-    const r = parseOutfitRecord({ weekday: 'monday' });
+    const r = parseOutfitRecord({ season: 'winter', weekday: 'monday', purpose: 'standard' });
     expect(r.ok).toBe(true);
     if (r.ok) {
+      expect(r.value.season).toBe('winter');
+      expect(r.value.purpose).toBe('standard');
       expect(r.value.itemCodes).toEqual([]);
       expect(r.value.note).toEqual({ kind: 'none' });
     }
@@ -156,7 +180,7 @@ describe('CSV structural edges', () => {
       ok: false, error: { kind: 'missing-column', column: 'code' },
     });
     expect(parseOutfitsCsv('')).toEqual({
-      ok: false, error: { kind: 'missing-column', column: 'weekday' },
+      ok: false, error: { kind: 'missing-column', column: 'season' },
     });
   });
 
@@ -198,10 +222,25 @@ describe('parseWardrobeJson failure paths', () => {
   it('propagates an outfit parse failure', () => {
     const r = parseWardrobeJson({
       items: [validJsonItem],
-      outfits: [{ weekday: 'funday', itemCodes: 'MSOT7301', note: '' }],
+      outfits: [
+        { season: 'winter', weekday: 'funday', purpose: 'standard', itemCodes: 'MSOT7301', note: '' },
+      ],
     });
     expect(r).toEqual({
       ok: false, error: { kind: 'bad-value', field: 'weekday', raw: 'funday' },
+    });
+  });
+
+  it('rejects duplicate outfits at the wardrobe validation step', () => {
+    const outfit = {
+      season: 'winter', weekday: 'monday', purpose: 'standard', itemCodes: 'MSOT7301', note: '',
+    };
+    const r = parseWardrobeJson({
+      items: [validJsonItem],
+      outfits: [outfit, outfit],
+    });
+    expect(r).toEqual({
+      ok: false, error: { kind: 'bad-value', field: 'wardrobe', raw: 'duplicate-outfit' },
     });
   });
 
@@ -270,17 +309,20 @@ describe('record conversion', () => {
     expect(record['productUrl']).toBe('');
   });
 
-  it('serializes outfits with and without a note', () => {
+  it('serializes outfits with and without a note, including season and purpose', () => {
     const monday = sampleOutfits[0];
     const tuesday = sampleOutfits[1];
     if (monday === undefined || tuesday === undefined) {
       throw new Error('sample outfits missing');
     }
     expect(outfitToRecord(monday)).toEqual({
+      season: 'winter',
       weekday: 'monday',
-      itemCodes: 'MSOT7301;RBTP2201;NBTP3102;HFFT4201',
+      purpose: 'standard',
+      itemCodes: 'MSOT7301;RBTP2201;NBBT3102;HFFT4201',
       note: 'Office day',
     });
     expect(outfitToRecord(tuesday)['note']).toBe('');
+    expect(parseOutfitRecord(outfitToRecord(monday))).toEqual({ ok: true, value: monday });
   });
 });

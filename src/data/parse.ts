@@ -1,17 +1,25 @@
 import { err, none, ok, some, type Option, type Result } from '../domain/result';
-import { parseManagementCode } from '../domain/code';
+import { parseManagementCode, typeLettersOf } from '../domain/code';
+import { registeredCategoryFor } from '../config/code-types';
+import { parsePurpose } from '../domain/purpose';
 import type {
-  Currency, Item, ItemCategory, ItemStatus, Outfit, Price, SpareButtons, WardrobeData,
+  Currency, Item, ItemCategory, ItemStatus, Outfit, Price, Season, SpareButtons, WardrobeData,
 } from '../domain/types';
 import { WEEKDAYS } from '../domain/types';
-import { validateWardrobe } from '../domain/wardrobe';
+import { findDuplicateOutfit, validateWardrobe } from '../domain/wardrobe';
 import { parseCsv } from './csv';
 
 export type ParseError =
   | { readonly kind: 'csv'; readonly detail: string }
   | { readonly kind: 'missing-column'; readonly column: string }
   | { readonly kind: 'bad-value'; readonly field: string; readonly raw: string }
-  | { readonly kind: 'bad-shape'; readonly detail: string };
+  | { readonly kind: 'bad-shape'; readonly detail: string }
+  | {
+      readonly kind: 'category-mismatch';
+      readonly code: string;
+      readonly registeredCategory: ItemCategory;
+      readonly declaredCategory: ItemCategory;
+    };
 
 type Row = Readonly<Record<string, string>>;
 
@@ -20,7 +28,7 @@ const ITEM_COLUMNS: readonly string[] = [
   'priceAmount', 'priceCurrency', 'spareButtons', 'spareButtonCount',
   'notes', 'productUrl', 'imagePath',
 ];
-const OUTFIT_COLUMNS: readonly string[] = ['weekday', 'itemCodes', 'note'];
+const OUTFIT_COLUMNS: readonly string[] = ['season', 'weekday', 'purpose', 'itemCodes', 'note'];
 
 const optionalText = (raw: string): Option<string> => (raw === '' ? none : some(raw));
 
@@ -102,6 +110,17 @@ export const parseItemRecord = (row: Row): Result<Item, ParseError> => {
   if (!category.ok) {
     return category;
   }
+  // ADR 0025: a registered type segment must agree with the category
+  // column; an unregistered segment defers to the column entirely.
+  const registeredCategory = registeredCategoryFor(typeLettersOf(code.value));
+  if (registeredCategory !== undefined && registeredCategory !== category.value) {
+    return err({
+      kind: 'category-mismatch',
+      code: code.value,
+      registeredCategory,
+      declaredCategory: category.value,
+    });
+  }
   const status = parseStatus(row['status'] ?? '');
   if (!status.ok) {
     return status;
@@ -136,11 +155,30 @@ export const parseItemRecord = (row: Row): Result<Item, ParseError> => {
   });
 };
 
+const parseSeason = (raw: string): Result<Season, ParseError> => {
+  switch (raw) {
+    case 'winter': return ok('winter');
+    case 'spring': return ok('spring');
+    case 'summer': return ok('summer');
+    case 'autumn': return ok('autumn');
+    default: return err({ kind: 'bad-value', field: 'season', raw });
+  }
+};
+
 export const parseOutfitRecord = (row: Row): Result<Outfit, ParseError> => {
+  const season = parseSeason(row['season'] ?? '');
+  if (!season.ok) {
+    return season;
+  }
   const weekdayRaw = row['weekday'] ?? '';
   const weekday = WEEKDAYS.find((d) => d === weekdayRaw);
   if (weekday === undefined) {
     return err({ kind: 'bad-value', field: 'weekday', raw: weekdayRaw });
+  }
+  const purposeRaw = row['purpose'] ?? '';
+  const purpose = parsePurpose(purposeRaw);
+  if (!purpose.ok) {
+    return err({ kind: 'bad-value', field: 'purpose', raw: purposeRaw });
   }
   const codeResults = (row['itemCodes'] ?? '')
     .split(';')
@@ -152,7 +190,9 @@ export const parseOutfitRecord = (row: Row): Result<Outfit, ParseError> => {
     return err({ kind: 'bad-value', field: 'itemCodes', raw: row['itemCodes'] ?? '' });
   }
   return ok({
+    season: season.value,
     weekday,
+    purpose: purpose.value,
     itemCodes: codeResults.flatMap((r) => (r.ok ? [r.value] : [])),
     note: optionalText(row['note'] ?? ''),
   });
@@ -202,7 +242,16 @@ export const parseItemsCsv = (text: string): Result<readonly Item[], ParseError>
 
 export const parseOutfitsCsv = (text: string): Result<readonly Outfit[], ParseError> => {
   const records = parseCsvRecords(text, OUTFIT_COLUMNS);
-  return records.ok ? collect(records.value.map(parseOutfitRecord)) : records;
+  if (!records.ok) {
+    return records;
+  }
+  const outfits = collect(records.value.map(parseOutfitRecord));
+  if (!outfits.ok) {
+    return outfits;
+  }
+  return findDuplicateOutfit(outfits.value) === undefined
+    ? outfits
+    : err({ kind: 'bad-value', field: 'outfit', raw: 'duplicate-outfit' });
 };
 
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
@@ -275,7 +324,9 @@ export const itemToRecord = (item: Item): Row => ({
 });
 
 export const outfitToRecord = (outfit: Outfit): Row => ({
+  season: outfit.season,
   weekday: outfit.weekday,
+  purpose: outfit.purpose,
   itemCodes: outfit.itemCodes.join(';'),
   note: outfit.note.kind === 'some' ? outfit.note.value : '',
 });

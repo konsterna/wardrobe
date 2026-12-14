@@ -8,8 +8,9 @@ export const zh: Messages = {
     monday: '星期一', tuesday: '星期二', wednesday: '星期三', thursday: '星期四',
     friday: '星期五', saturday: '星期六', sunday: '星期日',
   },
+  seasons: { winter: '冬', spring: '春', summer: '夏', autumn: '秋' },
   outfits: {
-    title: '工作日搭配', subtitle: '每个工作日一套搭配,由单品登记簿解析显示。',
+    title: '工作日搭配', subtitle: '按季节与星期组合的搭配,由单品登记簿解析显示。',
     empty: '这一天没有登记搭配。', noteLabel: '备注',
   },
   items: {

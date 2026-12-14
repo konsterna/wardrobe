@@ -6,8 +6,9 @@ export const en = {
     monday: 'Monday', tuesday: 'Tuesday', wednesday: 'Wednesday', thursday: 'Thursday',
     friday: 'Friday', saturday: 'Saturday', sunday: 'Sunday',
   },
+  seasons: { winter: 'Winter', spring: 'Spring', summer: 'Summer', autumn: 'Autumn' },
   outfits: {
-    title: 'Weekday outfits', subtitle: 'One combination per weekday, resolved from the item register.',
+    title: 'Weekday outfits', subtitle: 'Combinations by season and weekday, resolved from the item register.',
     empty: 'No outfit registered for this day.', noteLabel: 'Note',
   },
   items: {
