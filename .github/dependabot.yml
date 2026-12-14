@@ -1,0 +1,17 @@
+# Dependabot (ADR 0020): owns GitHub Actions updates and security
+# updates only. npm/pnpm dependency updates belong to Renovate
+# (renovate.json); the github-actions manager is disabled there so the
+# two bots never open competing pull requests.
+# Dependabot updates full-length SHA pins natively and keeps the
+# trailing version comment in sync (ADR 0017); the actions lockfile
+# (.github/actions.lock.yaml) must be updated in the same PR - the
+# verify guard fails until it matches.
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    commit-message:
+      prefix: "ci"
