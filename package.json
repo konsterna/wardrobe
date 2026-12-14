@@ -21,6 +21,9 @@
     "guard:english": "node scripts/check-english.mjs",
     "guard:lockfiles": "node scripts/check-lockfiles.mjs",
     "guard:actions": "node scripts/check-action-pins.mjs",
+    "rulesets:export": "node scripts/rulesets.mjs export",
+    "rulesets:check": "node scripts/rulesets.mjs check",
+    "rulesets:apply": "node scripts/rulesets.mjs apply",
     "verify": "pnpm typecheck && pnpm lint && pnpm test:coverage && pnpm guard:english && pnpm guard:lockfiles && pnpm guard:actions && pnpm build"
   },
   "dependencies": {

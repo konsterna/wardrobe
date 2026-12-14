@@ -26,3 +26,4 @@ Use [template.md](template.md) for new records. Number sequentially.
 | [0015](0015-github-actions-wrangler-deploy.md) | GitHub Actions verify gate and conditional Wrangler deploy | Accepted |
 | [0016](0016-github-apps-renovate-codecov-socket.md) | GitHub Apps - Renovate, Codecov, and Socket | Accepted |
 | [0017](0017-full-sha-action-pinning.md) | Pin GitHub Actions to full-length commit SHAs, with an actions lockfile | Accepted |
+| [0018](0018-rulesets-as-code.md) | Repository rulesets managed as code | Accepted |
