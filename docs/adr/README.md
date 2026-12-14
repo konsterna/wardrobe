@@ -30,3 +30,4 @@ Use [template.md](template.md) for new records. Number sequentially.
 | [0019](0019-node-24-runtime-pin.md) | Pin the Node.js runtime to the latest 24.x LTS | Accepted |
 | [0020](0020-dependabot-actions-and-security.md) | Dependabot for GitHub Actions and security updates; Renovate keeps npm | Accepted |
 | [0021](0021-security-update-wave-dec-2026.md) | December 2026 security update wave (Next patch line, Vitest 4, targeted overrides) | Accepted |
+| [0022](0022-workflow-token-permissions.md) | Explicit minimal GITHUB_TOKEN permissions in every workflow | Accepted |
