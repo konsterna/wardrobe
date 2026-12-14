@@ -24,6 +24,9 @@
     "rulesets:export": "node scripts/rulesets.mjs export",
     "rulesets:check": "node scripts/rulesets.mjs check",
     "rulesets:apply": "node scripts/rulesets.mjs apply",
+    "access:export": "node scripts/cloudflare-access.mjs export",
+    "access:check": "node scripts/cloudflare-access.mjs check",
+    "access:apply": "node scripts/cloudflare-access.mjs apply",
     "verify": "pnpm typecheck && pnpm lint && pnpm test:coverage && pnpm guard:english && pnpm guard:lockfiles && pnpm guard:actions && pnpm build"
   },
   "dependencies": {

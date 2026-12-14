@@ -6,3 +6,6 @@ src/data/generated/
 *.tsbuildinfo
 next-env.d.ts
 .DS_Store
+# Real Cloudflare Access config (ADR 0027): instance-specific values
+# live only in the private instance; the tracked file is the example.
+infra/cloudflare-access.json

@@ -49,7 +49,13 @@ To run your own instance:
    - `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` - for deployment.
 3. Protect the deployed site with Cloudflare Access (Google sign-in,
    allow-list). Cover the production domain, the `*.pages.dev` domain,
-   and preview deployments.
+   and preview deployments. The Access configuration is managed as
+   code ([ADR 0027](docs/adr/0027-cloudflare-access-as-code.md)):
+   copy `infra/cloudflare-access.example.json` to
+   `infra/cloudflare-access.json` (gitignored), fill in the
+   non-secret values, and run `pnpm access:check` / `pnpm access:apply`
+   with the secrets in environment variables. See the
+   [runbook](docs/cloudflare-access.md).
 4. Optionally set `siteConfig.locale` in `src/config/site.ts`.
 5. Keep the private instance in sync by adding this repository as an
    `upstream` remote and pulling; keep the private code diff at zero.
@@ -89,6 +95,8 @@ src/components/ Server components plus client leaf components
 src/app/       App Router pages (outfits, items, search)
 scripts/       Build-time data generation and verify guards
 docs/adr/      Architecture Decision Records
+infra/         Cloudflare Access config (example tracked, real config gitignored)
+my-docs/       Instance-owned documents; the template never touches it (ADR 0026)
 tests/         Vitest suites (strict TDD, ADR 0009)
 ```
 

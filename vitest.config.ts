@@ -9,7 +9,7 @@ export default defineConfig({
   test: {
     globals: false,
     environment: 'node',
-    include: ['tests/**/*.test.ts'],
+    include: ['tests/**/*.test.ts', 'scripts/**/*.test.mjs'],
     clearMocks: true,
     restoreMocks: true,
     coverage: {
