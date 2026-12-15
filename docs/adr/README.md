@@ -41,3 +41,4 @@ Use [template.md](template.md) for new records. Number sequentially.
 | [0030](0030-mui-material-design-3.md) | Adopt MUI with a Material Design 3 visual language | Accepted |
 | [0031](0031-page-restructure.md) | Page restructure - search merges into items, home gains a selection model | Accepted |
 | [0032](0032-item-image-placeholder.md) | Items without an image show a monotone SVG placeholder | Accepted |
+| [0033](0033-static-json-api.md) | A static JSON API generated at build time | Accepted |

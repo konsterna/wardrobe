@@ -43,6 +43,11 @@ no database, no in-app authentication.
   Cloudflare Access on the private instance
   ([ADR 0004](docs/adr/0004-auth-at-the-edge.md),
   [ADR 0015](docs/adr/0015-github-actions-wrangler-deploy.md)).
+- **Static JSON API** - the register is also published as build-time
+  generated JSON under `/api/v1/` (`wardrobe.json`, `items.json`,
+  `outfits.json`, `meta.json`), self-describing so an LLM can read
+  it raw from a pasted URL ([ADR 0033](docs/adr/0033-static-json-api.md)).
+  See [docs/api.md](docs/api.md).
 
 All significant decisions are recorded as
 [Architecture Decision Records](docs/adr/README.md).
@@ -103,8 +108,9 @@ src/domain/    Pure domain types and rules (codes, validation, search)
 src/data/      CSV/JSON boundary parsers and sample data
 src/i18n/      Typed UI dictionaries: en (source), ja, zh, ko
 src/config/    Site configuration (active locale)
-src/lib/       Data loading, display formatting, and the pure
-               selection/filter models behind the client UI
+src/lib/       Data loading, display formatting, the pure
+               selection/filter models behind the client UI, and
+               the static JSON API builders (src/lib/api/)
 src/theme.ts   MUI theme: Material Design 3 palettes and schemes
 src/components/ MUI components; server pages plus client islands
                (app shell, outfit browser, item browser)

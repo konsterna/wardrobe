@@ -3,6 +3,9 @@ node_modules/
 out/
 coverage/
 src/data/generated/
+# Generated static JSON API documents (ADR 0033); built into public/
+# by scripts/generate-api.ts and never committed.
+public/api/
 *.tsbuildinfo
 next-env.d.ts
 .DS_Store

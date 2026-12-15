@@ -1,0 +1,1 @@
+{"message": "Default Cloudflare Access to one-time PIN sign-in (ADR 0029)", "remote_sha": "428c59a", "files": 7}{"message": "Redesign with MUI and Material 3 styling (ADR 0030-0032)", "remote_sha": "61754cf", "files": 28, "note": "additions/modifications only; 4 deletions handled via web UI"}
