@@ -1,8 +1,10 @@
+import Stack from '@mui/material/Stack';
+import Typography from '@mui/material/Typography';
 import { siteConfig } from '../config/site';
 import { getMessages } from '../i18n/i18n';
 import { loadWardrobe } from '../lib/load-wardrobe';
 import { groupOutfitsBySeason, resolveOutfit } from '../domain/wardrobe';
-import { OutfitGroups } from '../components/OutfitGroups';
+import { OutfitBrowser } from '../components/OutfitBrowser';
 
 const HomePage = () => {
   const messages = getMessages(siteConfig.locale);
@@ -20,11 +22,15 @@ const HomePage = () => {
     }),
   }));
   return (
-    <div>
-      <h1>{messages.outfits.title}</h1>
-      <p>{messages.outfits.subtitle}</p>
-      <OutfitGroups messages={messages} groups={groups} />
-    </div>
+    <Stack spacing={2}>
+      <div>
+        <Typography variant="h4" component="h1" sx={{ fontWeight: 700 }}>
+          {messages.outfits.title}
+        </Typography>
+        <Typography color="text.secondary">{messages.outfits.subtitle}</Typography>
+      </div>
+      <OutfitBrowser messages={messages} groups={groups} />
+    </Stack>
   );
 };
 

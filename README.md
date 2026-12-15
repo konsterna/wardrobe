@@ -3,10 +3,10 @@
 [![Verify](https://github.com/konsterna/wardrobe/actions/workflows/verify.yml/badge.svg)](https://github.com/konsterna/wardrobe/actions/workflows/verify.yml)
 [![codecov](https://codecov.io/gh/konsterna/wardrobe/graph/badge.svg)](https://codecov.io/gh/konsterna/wardrobe)
 
-A static wardrobe dashboard: weekday outfits, an individually tracked
-item register, and management-code search. Built with Next.js and
-exported as plain static files - no server, no database, no in-app
-authentication.
+A static wardrobe dashboard: weekday outfits and an individually
+tracked item register with integrated code search and filters.
+Built with Next.js and exported as plain static files - no server,
+no database, no in-app authentication.
 
 ## Architecture
 
@@ -28,13 +28,24 @@ authentication.
   the source type; a missing key in any locale is a compile error
   ([ADR 0005](docs/adr/0005-typed-exhaustive-i18n.md)). The active
   locale is set in `src/config/site.ts`.
+- **Design** - MUI with a Material Design 3 (Material You) visual
+  language: tonal surface cards, light and dark schemes following
+  the system preference, and a mobile-first layout (bottom
+  navigation on small screens, top app bar on larger ones)
+  ([ADR 0030](docs/adr/0030-mui-material-design-3.md)). The home page
+  selects outfits by season, weekday, and purpose; the items page
+  integrates search and category/status filters; the former
+  `/search/` route is gone
+  ([ADR 0031](docs/adr/0031-page-restructure.md)). Items without a
+  registered image show a monotone SVG placeholder so cards align
+  ([ADR 0032](docs/adr/0032-item-image-placeholder.md)).
 - **Hosting** - Cloudflare Pages, with authentication at the edge via
   Cloudflare Access on the private instance
   ([ADR 0004](docs/adr/0004-auth-at-the-edge.md),
   [ADR 0015](docs/adr/0015-github-actions-wrangler-deploy.md)).
 
 All significant decisions are recorded as
-[Architecture Decision Records](docs/adr/README.md) (ADR 0001-0016).
+[Architecture Decision Records](docs/adr/README.md).
 
 ## This repository is a template
 
@@ -92,9 +103,12 @@ src/domain/    Pure domain types and rules (codes, validation, search)
 src/data/      CSV/JSON boundary parsers and sample data
 src/i18n/      Typed UI dictionaries: en (source), ja, zh, ko
 src/config/    Site configuration (active locale)
-src/lib/       Server-side data loading and display formatting
-src/components/ Server components plus client leaf components
-src/app/       App Router pages (outfits, items, search)
+src/lib/       Data loading, display formatting, and the pure
+               selection/filter models behind the client UI
+src/theme.ts   MUI theme: Material Design 3 palettes and schemes
+src/components/ MUI components; server pages plus client islands
+               (app shell, outfit browser, item browser)
+src/app/       App Router pages (outfits, items)
 scripts/       Build-time data generation and verify guards
 docs/adr/      Architecture Decision Records
 infra/         Cloudflare Access config (example tracked, real config gitignored)

@@ -3,7 +3,7 @@ import type { Messages } from '../messages';
 export const ko: Messages = {
   siteTitle: '워드로브',
   tagline: '요일별 코디와 아이템 등록부를 하나의 정적 사이트에.',
-  nav: { outfits: '코디', items: '아이템', search: '코드 검색' },
+  nav: { outfits: '코디', items: '아이템' },
   weekdays: {
     monday: '월요일', tuesday: '화요일', wednesday: '수요일', thursday: '목요일',
     friday: '금요일', saturday: '토요일', sunday: '일요일',
@@ -18,14 +18,13 @@ export const ko: Messages = {
     code: '관리 코드', brand: '브랜드', name: '상품명', category: '종류', color: '색상',
     size: '사이즈', serial: '연번', status: '상태', price: '가격',
     spareButtons: '여분 단추', notes: '비고', product: '상품', image: '이미지', none: '-',
+    searchLabel: '아이템 검색', searchPlaceholder: '코드, 브랜드, 상품명을 입력',
+    allCategories: '모든 종류', allStatuses: '모든 상태',
+    noResults: '조건에 맞는 아이템이 없습니다.', resultCount: '개 찾음',
   },
   statuses: { owned: '소유', ordered: '주문 중', considering: '구매 검토 중', candidate: '구매 후보' },
   categories: {
     outerwear: '아우터', tops: '상의', bottoms: '하의', footwear: '신발', accessories: '액세서리',
   },
   spare: { included: '있음', notIncluded: '없음', unknown: '미확인' },
-  search: {
-    title: '관리 코드 검색', subtitle: '실물 라벨이 가리키는 아이템을 찾습니다.',
-    placeholder: '코드, 브랜드, 상품명을 입력', noResults: '일치하는 아이템이 없습니다.', resultCount: '개 찾음',
-  },
 };

@@ -43,6 +43,17 @@ describe('ItemCard item image (ADR 0023)', () => {
     expect(html).not.toContain('<img');
   });
 
+  it('renders a monotone SVG placeholder when the item has no image path (ADR 0032)', () => {
+    const html = renderCard(withItem({ imagePath: none }));
+    expect(html).toContain('data-testid="item-placeholder"');
+    expect(html).toContain('<svg');
+  });
+
+  it('renders no placeholder when the item has an image', () => {
+    const html = renderCard(withItem({ imagePath: some('/images/items/MSOT7301.jpg') }));
+    expect(html).not.toContain('data-testid="item-placeholder"');
+  });
+
   it('renders images in a list only for items that have one', () => {
     const imaged = withItem({ imagePath: some('/images/items/MSOT7301.jpg') });
     const plain: Item = { ...second, imagePath: none };
