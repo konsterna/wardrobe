@@ -37,3 +37,4 @@ Use [template.md](template.md) for new records. Number sequentially.
 | [0026](0026-instance-my-docs.md) | A reserved instance-owned `my-docs/` directory | Accepted |
 | [0027](0027-cloudflare-access-as-code.md) | Cloudflare Access configuration managed as code | Accepted |
 | [0028](0028-instance-owned-my-prefix.md) | Instance-owned paths are any top-level `my-*` path | Accepted |
+| [0029](0029-onetime-pin-first.md) | One-time PIN sign-in first, Google optional | Accepted |

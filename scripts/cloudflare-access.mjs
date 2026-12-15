@@ -1,10 +1,14 @@
-// Cloudflare Access as code (ADR 0027).
+// Cloudflare Access as code (ADR 0027, amended by ADR 0029).
 // Source of truth: infra/cloudflare-access.json in this repository
 // (gitignored; copy infra/cloudflare-access.example.json and fill in
 // the non-secret values). Secrets and personal values are never in
-// the config or the code: the API token, the account ID, the allowed
-// email addresses, and the Google OAuth client credentials are read
-// from environment variables at run time.
+// the config or the code: the API token, the account ID, and the
+// allowed email addresses are read from environment variables at run
+// time. The config's identityProvider selects the sign-in method:
+// "onetimepin" uses Cloudflare's built-in one-time PIN provider (no
+// setup, never created by this script); "google" uses a Google
+// identity provider, whose OAuth client credentials are also read
+// from the environment, and only when that provider must be created.
 // Usage (owner environment only, never CI):
 //   CLOUDFLARE_API_TOKEN=... CLOUDFLARE_ACCOUNT_ID=... \
 //   ACCESS_ALLOWED_EMAILS=you@example.com \
@@ -68,7 +72,12 @@ export const parseConfig = (raw) => {
   const errors = [];
   if (!isNonEmptyString(raw.pagesProjectName)) errors.push('pagesProjectName must be a non-empty string.');
   if (!isNonEmptyString(raw.applicationName)) errors.push('applicationName must be a non-empty string.');
-  if (!isNonEmptyString(raw.googleIdpName)) errors.push('googleIdpName must be a non-empty string.');
+  if (raw.identityProvider !== 'onetimepin' && raw.identityProvider !== 'google') {
+    errors.push('identityProvider must be "onetimepin" or "google".');
+  }
+  if (raw.identityProvider === 'google' && !isNonEmptyString(raw.googleIdpName)) {
+    errors.push('googleIdpName must be a non-empty string when identityProvider is "google".');
+  }
   if (!Array.isArray(raw.hostnames) || raw.hostnames.length === 0) {
     errors.push('hostnames must be a non-empty array of hostnames.');
   } else {
@@ -90,27 +99,43 @@ export const parseConfig = (raw) => {
       applicationName: raw.applicationName,
       hostnames: [...raw.hostnames],
       sessionDuration: raw.sessionDuration,
-      googleIdpName: raw.googleIdpName,
+      identityProvider: raw.identityProvider,
+      ...(raw.identityProvider === 'google' ? { googleIdpName: raw.googleIdpName } : {}),
     },
   };
 };
 
-/** The Access application body the config asks for. */
-export const buildDesiredApp = (config) => ({
+/**
+ * The Access application body the config asks for. In one-time PIN
+ * mode the application is also restricted to that provider
+ * (allowed_idps), which needs the provider's live id; in Google mode
+ * the application body is unchanged and the IdP constraint lives on
+ * the policy instead.
+ */
+export const buildDesiredApp = (config, idpId = null) => ({
   name: config.applicationName,
   type: 'self_hosted',
   session_duration: config.sessionDuration,
   destinations: config.hostnames.map((hostname) => ({ type: 'public', uri: hostname })),
+  ...(config.identityProvider === 'onetimepin' && idpId ? { allowed_idps: [idpId] } : {}),
 });
 
-/** The allow policy: listed emails, and only via the Google IdP. */
+/**
+ * The allow policy: the listed emails. With an IdP id (Google mode)
+ * sign-in must go through that provider; with null (one-time PIN
+ * mode) there is no login_method requirement - the application's
+ * allowed_idps already constrains sign-in to the PIN provider.
+ */
 export const buildDesiredPolicy = (emails, idpId) => ({
   name: ACCESS_POLICY_NAME,
   decision: 'allow',
   precedence: 1,
   include: emails.map((email) => ({ email: { email } })),
-  require: [{ login_method: { id: idpId } }],
+  require: idpId ? [{ login_method: { id: idpId } }] : [],
 });
+
+/** Sorted identity provider ids an application is restricted to. */
+export const appAllowedIdps = (app) => [...(app?.allowed_idps ?? [])].sort();
 
 /** Reduce an application (desired or live) to its comparable shape. */
 export const normalizeApp = (app) => {
@@ -154,15 +179,21 @@ export const maskPolicyEmails = (policy) => {
 };
 
 /**
- * Compare desired state ({ idpName, app, policy }) with live state
- * ({ idp, app, policies }) and return human-readable drift lines;
- * an empty list means the live state matches. Email addresses appear
- * masked only.
+ * Compare desired state ({ identityProvider, idpName, app, policy })
+ * with live state ({ idp, app, policies }) and return human-readable
+ * drift lines; an empty list means the live state matches. A desired
+ * state without identityProvider is treated as Google mode (the
+ * original shape). Email addresses appear masked only.
  */
 export const diffStates = (desired, live) => {
   const drift = [];
+  const otpMode = desired.identityProvider === 'onetimepin';
   if (!live.idp) {
-    drift.push(`Google identity provider "${desired.idpName}" does not exist yet. Run apply to create it.`);
+    drift.push(
+      otpMode
+        ? 'One-time PIN identity provider was not found in this account. It is built into Cloudflare Zero Trust and apply never creates it; check that Zero Trust is enabled for the account.'
+        : `Google identity provider "${desired.idpName}" does not exist yet. Run apply to create it.`,
+    );
   }
   if (!live.app) {
     drift.push(`Access application "${desired.app.name}" does not exist yet. Run apply to create it.`);
@@ -185,6 +216,11 @@ export const diffStates = (desired, live) => {
         `Application "${desiredApp.name}" hostnames differ (live: ${liveApp.destinations.join(', ')}; config: ${desiredApp.destinations.join(', ')}).`,
       );
     }
+    if (otpMode && !sameStrings(appAllowedIdps(live.app), appAllowedIdps(desired.app))) {
+      drift.push(
+        `Application "${desiredApp.name}" allowed_idps differ (live: ${appAllowedIdps(live.app).join(', ') || 'unrestricted'}; config: ${appAllowedIdps(desired.app).join(', ') || 'unrestricted'}).`,
+      );
+    }
   }
   const livePolicy = live.policies.find((policy) => policy.name === desired.policy.name) ?? null;
   if (!livePolicy) {
@@ -201,7 +237,11 @@ export const diffStates = (desired, live) => {
       );
     }
     if (!sameStrings(canonicalRules(livePolicy.require), canonicalRules(desired.policy.require))) {
-      drift.push(`Policy "${desired.policy.name}" require rules differ from the desired Google IdP requirement.`);
+      drift.push(
+        otpMode
+          ? `Policy "${desired.policy.name}" require rules differ from the desired state: the one-time PIN setup wants no login_method requirement (sign-in is constrained by the application's allowed_idps).`
+          : `Policy "${desired.policy.name}" require rules differ from the desired Google IdP requirement.`,
+      );
     }
   }
   const unmanaged = live.policies.filter((policy) => policy.name !== desired.policy.name);
@@ -276,12 +316,17 @@ const main = async () => {
   };
 
   const accountPath = `/accounts/${accountId}`;
+  const otpMode = config.identityProvider === 'onetimepin';
   const findGoogleIdp = (idps) => {
     const googles = idps.filter((idp) => idp.type === 'google');
     return googles.find((idp) => idp.name === config.googleIdpName) ?? (googles.length === 1 ? googles[0] : null);
   };
+  // The one-time PIN provider is built into every Zero Trust account;
+  // it is only ever looked up, never created.
+  const findOtpIdp = (idps) => idps.find((idp) => idp.type === 'onetimepin') ?? null;
   const fetchLive = async () => {
-    const idp = findGoogleIdp(await api(`${accountPath}/access/identity_providers`));
+    const idps = await api(`${accountPath}/access/identity_providers`);
+    const idp = otpMode ? findOtpIdp(idps) : findGoogleIdp(idps);
     const apps = await api(`${accountPath}/access/apps`);
     const app = apps.find((entry) => entry.name === config.applicationName) ?? null;
     const policies = app ? await api(`${accountPath}/access/apps/${app.id}/policies`) : [];
@@ -307,9 +352,10 @@ const main = async () => {
   if (mode === 'check') {
     const live = await fetchLive();
     const desired = {
-      idpName: config.googleIdpName,
-      app: buildDesiredApp(config),
-      policy: buildDesiredPolicy(emails, live.idp?.id ?? ''),
+      identityProvider: config.identityProvider,
+      idpName: otpMode ? 'One-time PIN' : config.googleIdpName,
+      app: buildDesiredApp(config, live.idp?.id ?? null),
+      policy: buildDesiredPolicy(emails, otpMode ? null : (live.idp?.id ?? '')),
     };
     const drift = diffStates(desired, live);
     if (drift.length === 0) {
@@ -325,6 +371,11 @@ const main = async () => {
   // apply
   let live = await fetchLive();
   let idp = live.idp;
+  if (!idp && otpMode) {
+    fail(
+      'No one-time PIN identity provider was found in this account. It is built into Cloudflare Zero Trust and is never created by this script; enable Zero Trust for the account and re-run apply. See docs/cloudflare-access.md.',
+    );
+  }
   if (!idp) {
     const clientId = process.env.GOOGLE_OAUTH_CLIENT_ID;
     const clientSecret = process.env.GOOGLE_OAUTH_CLIENT_SECRET;
@@ -348,13 +399,13 @@ const main = async () => {
     live = { ...live, idp };
   }
 
-  const desiredApp = buildDesiredApp(config);
+  const desiredApp = buildDesiredApp(config, idp.id);
   const app = live.app
     ? await api(`${accountPath}/access/apps/${live.app.id}`, { method: 'PUT', body: JSON.stringify(desiredApp) })
     : await api(`${accountPath}/access/apps`, { method: 'POST', body: JSON.stringify(desiredApp) });
   console.log(`${live.app ? 'Updated' : 'Created'} Access application "${app.name}" (id ${app.id}).`);
 
-  const desiredPolicy = buildDesiredPolicy(emails, idp.id);
+  const desiredPolicy = buildDesiredPolicy(emails, otpMode ? null : idp.id);
   const livePolicy = live.policies.find((policy) => policy.name === desiredPolicy.name) ?? null;
   const policy = livePolicy
     ? await api(`${accountPath}/access/apps/${app.id}/policies/${livePolicy.id}`, {

@@ -1,1 +1,1 @@
-{"applicationName":"Your Wardrobe","googleIdpName":"Google","hostnames":["your-project.pages.dev","*.your-project.pages.dev"],"pagesProjectName":"your-pages-project","sessionDuration":"24h"}
+{"applicationName":"Your Wardrobe","hostnames":["your-project.pages.dev","*.your-project.pages.dev"],"identityProvider":"onetimepin","pagesProjectName":"your-pages-project","sessionDuration":"24h"}

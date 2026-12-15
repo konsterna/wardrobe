@@ -47,8 +47,10 @@ To run your own instance:
    - `SPREADSHEET_CSV_URL` - CSV export URL of your items sheet.
    - `SPREADSHEET_OUTFITS_CSV_URL` - CSV export URL of your outfits sheet.
    - `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` - for deployment.
-3. Protect the deployed site with Cloudflare Access (Google sign-in,
-   allow-list). Cover the production domain, the `*.pages.dev` domain,
+3. Protect the deployed site with Cloudflare Access (one-time PIN
+   sign-in by default, Google sign-in optional, email allow-list -
+   [ADR 0029](docs/adr/0029-onetime-pin-first.md)).
+   Cover the production domain, the `*.pages.dev` domain,
    and preview deployments. The Access configuration is managed as
    code ([ADR 0027](docs/adr/0027-cloudflare-access-as-code.md)):
    copy `infra/cloudflare-access.example.json` to

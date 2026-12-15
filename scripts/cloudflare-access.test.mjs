@@ -20,8 +20,21 @@ const validConfigRaw = {
   applicationName: 'My Wardrobe',
   hostnames: ['my-wardrobe.pages.dev', '*.my-wardrobe.pages.dev'],
   sessionDuration: '24h',
+  identityProvider: 'google',
   googleIdpName: 'Google',
 };
+
+const otpConfigRaw = {
+  pagesProjectName: 'my-wardrobe',
+  applicationName: 'My Wardrobe',
+  hostnames: ['my-wardrobe.pages.dev', '*.my-wardrobe.pages.dev'],
+  sessionDuration: '24h',
+  identityProvider: 'onetimepin',
+};
+
+const parsedOtp = parseConfig(otpConfigRaw);
+if (!parsedOtp.ok) throw new Error('OTP fixture config must parse');
+const otpConfig = parsedOtp.config;
 
 const parsed = parseConfig(validConfigRaw);
 if (!parsed.ok) throw new Error('fixture config must parse');
@@ -119,8 +132,27 @@ describe('parseConfig', () => {
     if (!result.ok) {
       expect(result.errors.length).toBeGreaterThanOrEqual(4);
       expect(result.errors.join(' ')).toContain('pagesProjectName');
-      expect(result.errors.join(' ')).toContain('googleIdpName');
+      expect(result.errors.join(' ')).toContain('identityProvider');
     }
+  });
+  it('rejects an unknown identityProvider value', () => {
+    const result = parseConfig({ ...validConfigRaw, identityProvider: 'saml' });
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.errors.join(' ')).toContain('identityProvider');
+  });
+  it('requires googleIdpName in google mode', () => {
+    const { googleIdpName: _dropped, ...withoutName } = validConfigRaw;
+    const result = parseConfig(withoutName);
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.errors.join(' ')).toContain('googleIdpName');
+  });
+  it('accepts the one-time PIN fixture without googleIdpName', () => {
+    expect(parsedOtp).toEqual({ ok: true, config: otpConfigRaw });
+  });
+  it('drops googleIdpName in one-time PIN mode', () => {
+    const result = parseConfig({ ...otpConfigRaw, googleIdpName: 'Google' });
+    expect(result.ok).toBe(true);
+    if (result.ok) expect('googleIdpName' in result.config).toBe(false);
   });
   it('rejects empty hostnames and non-array hostnames', () => {
     expect(parseConfig({ ...validConfigRaw, hostnames: [] }).ok).toBe(false);
@@ -160,6 +192,30 @@ describe('desired-state builders', () => {
       precedence: 1,
       include: [{ email: { email: 'alice@example.com' } }],
       require: [{ login_method: { id: 'idp-1' } }],
+    });
+  });
+  it('restricts the application to the one-time PIN IdP in OTP mode', () => {
+    expect(buildDesiredApp(otpConfig, 'otp-1')).toEqual({
+      name: 'My Wardrobe',
+      type: 'self_hosted',
+      session_duration: '24h',
+      destinations: [
+        { type: 'public', uri: 'my-wardrobe.pages.dev' },
+        { type: 'public', uri: '*.my-wardrobe.pages.dev' },
+      ],
+      allowed_idps: ['otp-1'],
+    });
+  });
+  it('never adds allowed_idps in google mode, even with an IdP id', () => {
+    expect(buildDesiredApp(config, 'idp-1')).toEqual(desiredApp);
+  });
+  it('builds an OTP policy with no login_method requirement', () => {
+    expect(buildDesiredPolicy(emails, null)).toEqual({
+      name: ACCESS_POLICY_NAME,
+      decision: 'allow',
+      precedence: 1,
+      include: [{ email: { email: 'alice@example.com' } }],
+      require: [],
     });
   });
 });
@@ -241,5 +297,49 @@ describe('diffStates', () => {
     const extra = { ...livePolicyMatching, id: 'pol-2', name: 'Someone elses policy' };
     const drift = diffStates(desired, { ...liveMatching, policies: [livePolicyMatching, extra] });
     expect(drift.join(' ')).toContain('Unmanaged');
+  });
+});
+
+describe('diffStates in one-time PIN mode', () => {
+  const otpIdp = { id: 'otp-1', name: 'One-time PIN', type: 'onetimepin' };
+  const otpDesired = {
+    identityProvider: 'onetimepin',
+    idpName: 'One-time PIN',
+    app: buildDesiredApp(otpConfig, otpIdp.id),
+    policy: buildDesiredPolicy(emails, null),
+  };
+  const otpLiveApp = { ...liveAppMatching, allowed_idps: ['otp-1'] };
+  const otpLivePolicy = {
+    id: 'pol-1',
+    name: ACCESS_POLICY_NAME,
+    decision: 'allow',
+    precedence: 1,
+    include: [{ email: { email: 'alice@example.com' } }],
+  };
+  const otpLive = { idp: otpIdp, app: otpLiveApp, policies: [otpLivePolicy] };
+
+  it('reports no drift when live matches the OTP desired state', () => {
+    expect(diffStates(otpDesired, otpLive)).toEqual([]);
+  });
+  it('reports a missing one-time PIN provider without offering to create it', () => {
+    const drift = diffStates(otpDesired, { ...otpLive, idp: null });
+    expect(drift.join(' ')).toContain('One-time PIN');
+    expect(drift.join(' ')).not.toContain('Run apply to create it');
+  });
+  it('reports an application open to other identity providers', () => {
+    const app = { ...otpLiveApp, allowed_idps: ['otp-1', 'idp-1'] };
+    const drift = diffStates(otpDesired, { ...otpLive, app });
+    expect(drift.join(' ')).toContain('allowed_idps');
+  });
+  it('reports an application with no allowed_idps restriction', () => {
+    const { allowed_idps: _dropped, ...app } = otpLiveApp;
+    const drift = diffStates(otpDesired, { ...otpLive, app });
+    expect(drift.join(' ')).toContain('allowed_idps');
+  });
+  it('reports a login_method requirement on the policy as drift', () => {
+    const policy = { ...otpLivePolicy, require: [{ login_method: { id: 'otp-1' } }] };
+    const drift = diffStates(otpDesired, { ...otpLive, policies: [policy] });
+    expect(drift.join(' ')).toContain('require');
+    expect(drift.join(' ')).toContain('login_method');
   });
 });
